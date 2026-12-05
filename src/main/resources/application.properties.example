@@ -1,0 +1,7 @@
+# Reference template ONLY. The application does NOT read this file.
+# It reads these three values from ENVIRONMENT VARIABLES (see DBConnection.java).
+# Never put a real password in a file that is committed to Git.
+
+DB_URL=jdbc:postgresql://localhost:5432/employee_management_db
+DB_USER=your_postgres_username
+DB_PASSWORD=your_postgres_password

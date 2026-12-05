@@ -1,0 +1,22 @@
+# Maven build output
+target/
+
+# Eclipse (re-created by "Import > Existing Maven Projects")
+.classpath
+.project
+.settings/
+bin/
+
+# Other IDEs / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Secrets: never commit real credentials
+.env
+application.properties
+
+# Logs
+*.log
