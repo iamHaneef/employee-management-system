@@ -1,200 +1,120 @@
-# Employee Management System
+# 👥 Employee Management System
 
-A console application for managing employees, built with **Core Java 17, Maven, JDBC and PostgreSQL** — no Spring Boot, no Hibernate. It is a learning project: small enough to read in an afternoon, but structured like a real backend (layers, DTOs, custom exceptions, unit + integration tests, container image, CI pipeline).
+A console application to manage employees, built with **Core Java 17, Maven, JDBC and PostgreSQL** (no Spring Boot, no Hibernate), with a **Docker image** and a **Jenkins pipeline**.
 
-## 1. Overview
+![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
+![Maven](https://img.shields.io/badge/Maven-build-C71A36?logo=apachemaven&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-JDBC-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-image-2496ED?logo=docker&logoColor=white)
+![Jenkins](https://img.shields.io/badge/Jenkins-pipeline-D24939?logo=jenkins&logoColor=white)
 
-Operations: add, list, find by id, update and delete employees, with input validation and meaningful error handling.
-Employee fields: `employeeId` (auto-generated), `name`, `email` (unique), `department`, `salary`, `createdAt`.
+## Features
 
-## 2. Technologies
+Add, view, find, update and delete employees, with input validation, a unique email check and clear error messages.
 
-| Purpose | Tool |
+## Architecture
+
+```
+Main (console menu) -> Service (rules, validation) -> DAO (JDBC, SQL) -> PostgreSQL
+                          |-> Mapper (DTO <-> Entity)
+```
+
+| Package | Role |
 |---|---|
-| Language | Java 17 (compiled with `--release 17`; a newer JDK such as 21 or 25 also works) |
-| Build | Maven |
-| Database | PostgreSQL + JDBC (`DriverManager`, `Connection`, `PreparedStatement`, `ResultSet`) |
-| Tests | JUnit 5 (unit tests with Surefire, integration tests with Failsafe) |
-| Container | Podman (the Dockerfile is also Docker-compatible) |
-| CI | Jenkins declarative pipeline |
+| `entity`, `dto` | `Employee`, `EmployeeRequestDTO`, `EmployeeResponseDTO` |
+| `dao` | SQL with `PreparedStatement` and try-with-resources |
+| `service` | Validation and business logic |
+| `exception` | `EmployeeNotFoundException`, `InvalidEmployeeDataException`, `DatabaseException` |
+| `config` | `DBConnection` (reads environment variables) |
+| `main` | `Main` console menu |
 
-## 3. Architecture
-
-```
-Main (console menu)
-  -> EmployeeService / EmployeeServiceImpl   business rules, validation, DTO <-> Entity (via EmployeeMapper)
-       -> EmployeeDAO / EmployeeDAOImpl      JDBC + SQL only
-            -> DBConnection                  opens connections from environment variables
-                 -> PostgreSQL
-```
-
-| Layer | Responsibility |
-|---|---|
-| `entity` | `Employee`: one row of the table as an object |
-| `dto` | `EmployeeRequestDTO` (input), `EmployeeResponseDTO` (output). The Entity is never exposed |
-| `dao` | SQL via `PreparedStatement`, resources closed by try-with-resources, `SQLException` wrapped in `DatabaseException` |
-| `service` | Validation, duplicate-email check, not-found handling |
-| `exception` | `EmployeeNotFoundException`, `InvalidEmployeeDataException`, `DatabaseException` (all unchecked) |
-| `config` | `DBConnection` reads `DB_URL`, `DB_USER`, `DB_PASSWORD` |
-| `mapper` | `EmployeeMapper` converts DTO <-> Entity |
-| `main` | `Main` console menu; the place where exceptions are caught and shown to the user |
-
-A deeper walkthrough (data flow, exception flow, tests, Maven/Podman/Jenkins) is in [`docs/LEARNING_GUIDE.md`](docs/LEARNING_GUIDE.md).
-
-## 4. Folder structure
+## Project structure
 
 ```
-employee-management-system/
 ├── pom.xml
 ├── Dockerfile
 ├── Jenkinsfile
-├── .gitignore
-├── README.md
-├── docs/
-│   └── LEARNING_GUIDE.md
-└── src/
-    ├── main/
-    │   ├── java/com/example/ems/
-    │   │   ├── config/DBConnection.java
-    │   │   ├── dao/{EmployeeDAO, EmployeeDAOImpl}.java
-    │   │   ├── dto/{EmployeeRequestDTO, EmployeeResponseDTO}.java
-    │   │   ├── entity/Employee.java
-    │   │   ├── exception/{EmployeeNotFoundException, InvalidEmployeeDataException, DatabaseException}.java
-    │   │   ├── main/Main.java
-    │   │   ├── mapper/EmployeeMapper.java
-    │   │   └── service/{EmployeeService, EmployeeServiceImpl}.java
-    │   └── resources/
-    │       ├── create-database.sql
-    │       ├── schema.sql
-    │       ├── sample-data.sql
-    │       └── application.properties.example
-    └── test/java/com/example/ems/
-        ├── dao/EmployeeDAOImplIT.java        (integration, needs PostgreSQL)
-        └── service/EmployeeServiceTest.java  (unit, no database)
+├── docs/LEARNING_GUIDE.md
+└── src
+    ├── main/java/com/example/ems/   (config, dao, dto, entity, exception, main, mapper, service)
+    ├── main/resources/              (create-database.sql, schema.sql, sample-data.sql)
+    └── test/java/com/example/ems/   (service/EmployeeServiceTest, dao/EmployeeDAOImplIT)
 ```
 
-## 5. Database setup
+## Setup
 
-1. Install PostgreSQL and remember the password of your user (usually `postgres`).
-2. Create the database (run on the default `postgres` database): `src/main/resources/create-database.sql`
-   ```sql
-   CREATE DATABASE employee_management_db;
-   ```
-3. Connect to `employee_management_db` and run `src/main/resources/schema.sql` (creates the `employees` table with a primary key, a unique email constraint and a positive-salary check).
-4. Optional: run `src/main/resources/sample-data.sql` for sample rows plus `SELECT`, `UPDATE` and `DELETE` examples.
+**1. Database.** In pgAdmin (or psql):
 
-**pgAdmin**: right-click *Servers → Register → Server* (host `localhost`, port `5432`, your user/password) → expand *Databases* → right-click `postgres` → *Query Tool* → paste step 2 → run. Refresh, select `employee_management_db` → *Query Tool* → paste `schema.sql` → run (F5).
+1. On the `postgres` database run `src/main/resources/create-database.sql`.
+2. On **`employee_management_db`** run `src/main/resources/schema.sql`.
 
-**DBeaver**: *New Database Connection → PostgreSQL* (host `localhost`, port `5432`, database `postgres`, user/password; let it download the driver) → open an SQL editor → run step 2 → create a second connection to `employee_management_db` (or change the active database) → run `schema.sql` (Alt+X runs the whole script).
+**2. Environment variables.** The app reads its credentials from the environment, never from code.
 
-**psql alternative**:
-```
-psql -U postgres -f src/main/resources/create-database.sql
-psql -U postgres -d employee_management_db -f src/main/resources/schema.sql
-```
-
-## 6. Environment variables
-
-| Variable | Required | Meaning |
+| Variable | Required | Default |
 |---|---|---|
-| `DB_USER` | yes | PostgreSQL user |
-| `DB_PASSWORD` | yes | PostgreSQL password |
-| `DB_URL` | no | Default `jdbc:postgresql://localhost:5432/employee_management_db` |
+| `DB_USER` | yes | none |
+| `DB_PASSWORD` | yes | none |
+| `DB_URL` | no | `jdbc:postgresql://localhost:5432/employee_management_db` |
 
-The code never contains a password. `application.properties.example` is only a reminder of the names; the app does not read it.
-
-Set them in the shell you will use:
-
-```
-# Windows PowerShell
+```powershell
 $env:DB_USER = "postgres"
 $env:DB_PASSWORD = "your_password"
-
-# Windows cmd
-set DB_USER=postgres
-set DB_PASSWORD=your_password
-
-# Linux / macOS
-export DB_USER=postgres
-export DB_PASSWORD=your_password
 ```
 
-These last only for that terminal window. Do not commit real values to Git.
+In Eclipse: *Run Configurations → Java Application → Main → Environment* tab → add both variables.
 
-## 7. Eclipse import
-
-1. *File → Import → Maven → Existing Maven Projects* → select the project folder → *Finish*.
-2. Wait for Maven to download dependencies (bottom-right progress bar).
-3. Check the JRE: *Project → Properties → Java Compiler* should show 17 (Maven sets it from `pom.xml`). If you have a newer JDK, that is fine.
-4. If you see errors after the first import: right-click the project → *Maven → Update Project…* → tick *Force Update of Snapshots/Releases*.
-5. To run `Main` from Eclipse: right-click `Main.java` → *Run As → Run Configurations… → Java Application* → *Environment* tab → add `DB_USER` and `DB_PASSWORD` → *Run*. Type the menu choices in the *Console* view.
-
-## 8. Run the application
-
-From a terminal in the project folder (with the environment variables set):
+**3. Build and run.**
 
 ```
 mvn clean package
 java -jar target/ems.jar
 ```
 
-Choose 1–6 from the menu. Option 6 exits.
+## Tests
 
-## 9. Tests
-
-| Command | What it does |
+| Command | Runs |
 |---|---|
-| `mvn clean` | Deletes `target/` |
-| `mvn compile` | Compiles `src/main/java` |
-| `mvn test` | Compiles and runs **unit tests** (`*Test`) — no database needed |
-| `mvn package` | Runs unit tests, then builds `target/ems.jar` (runnable jar with the PostgreSQL driver inside) |
-| `mvn verify` | Same as package; integration tests are **not** run |
-| `mvn verify -Pintegration-test` | Also runs `*IT` tests against PostgreSQL (needs the env vars and the table) |
+| `mvn test` | 23 unit tests (no database needed) |
+| `mvn verify -Pintegration-test` | Also the 10 integration tests against PostgreSQL (needs the variables above) |
 
-Integration tests create rows with random emails and delete only what they created, but running them against a separate test database is a good habit.
-
-Reports: `target/surefire-reports/` (unit) and `target/failsafe-reports/` (integration).
-
-## 10. Podman image
-
-Build the jar first (the Dockerfile copies `target/ems.jar`), then:
+## Docker
 
 ```
-mvn clean package
-podman build -t employee-management-system:latest .
-podman run --rm -it \
-  -e DB_URL=jdbc:postgresql://host.containers.internal:5432/employee_management_db \
-  -e DB_USER=postgres \
-  -e DB_PASSWORD=your_password \
-  employee-management-system:latest
+docker build -t employee-management-system:latest .
+
+docker run --rm -it -e DB_URL=jdbc:postgresql://host.docker.internal:5432/employee_management_db -e DB_USER=postgres -e DB_PASSWORD=your_password employee-management-system:latest
 ```
 
-(PowerShell: use a backtick `` ` `` instead of `\` for line breaks, or put it on one line.)
+Inside a container, `localhost` is the container itself, so `host.docker.internal` is used to reach PostgreSQL on your PC. The image runs as a non-root user and exposes no ports.
 
-**How the container reaches PostgreSQL on your machine.** Inside a container, `localhost` means the container itself, not your computer. Podman provides the special name `host.containers.internal` that points to the host (Docker uses `host.docker.internal`). So the JDBC URL uses that name instead of `localhost`. Also check that PostgreSQL accepts the connection: `listen_addresses` in `postgresql.conf` must allow it (not only `localhost`) and `pg_hba.conf` needs a rule for the connecting address. On Linux, `--network=host` is an alternative that lets `localhost` work.
+**Local registry** (port 5000):
 
-`-it` is required because the app reads the menu choices from your keyboard.
-
-## 11. Jenkins pipeline
-
-**Prerequisites on the Jenkins machine/agent**: Git, a JDK (17 or newer), Maven and Podman (or Docker) available on the `PATH` of the user that runs Jenkins. Plugins: *Git* and *Pipeline* (and *JUnit* for the test report) — all are in Jenkins' suggested plugins.
-
-**Set up**
-1. Push this project to a GitHub repository (see below).
-2. In Jenkins: *New Item → Pipeline*.
-3. *Pipeline → Definition: Pipeline script from SCM → SCM: Git*, enter the repository URL (for a private repo add *Credentials*), branch `*/main`, *Script Path*: `Jenkinsfile`.
-4. *Save → Build Now*.
-
-**Stages**: Checkout → Maven Clean → Compile → Unit Tests (JUnit report published, reports archived) → Package (`ems.jar` archived) → Build Container Image (`podman build`, local only, nothing is pushed). A compile error or failing test stops the pipeline.
-
-The `Jenkinsfile` uses `sh` on Linux and `bat` on Windows, and the `CONTAINER_ENGINE` variable at its top selects `podman` or `docker`. Integration tests are intentionally not part of the pipeline because they need a database.
-
-**Push to GitHub**
 ```
-git init
-git add .
-git commit -m "Initial commit: Employee Management System"
-git branch -M main
-git remote add origin https://github.com/<your-user>/employee-management-system.git
-git push -u origin main
+docker run -d -p 5000:5000 -v ems-registry-data:/var/lib/registry --restart unless-stopped --name ems-registry registry:2
+docker tag employee-management-system:latest localhost:5000/employee-management-system:latest
+docker push localhost:5000/employee-management-system:latest
 ```
+
+## Jenkins pipeline
+
+`Jenkinsfile` stages: **Checkout → Maven Clean → Compile → Unit Tests → Package → Build Container Image → Start Local Registry → Tag and Push → Show Image and Registry Content → Run Container From Registry**
+
+Setup:
+
+1. Jenkins machine needs Git, JDK 17+, Maven and Docker (running) on its `PATH`.
+2. Add a credential (*Manage Jenkins → Credentials → Add*): **Username with password**, your PostgreSQL login, ID `ems-db-credentials`. The last stage uses it; it is never stored in the repository.
+3. *New Item → Pipeline → Pipeline script from SCM → Git*, repository `https://github.com/iamHaneef/employee-management-system.git`, your branch (for example `*/Haneef`), script path `Jenkinsfile`.
+4. **Build Now.**
+
+Each build tags the image with the build number and `latest`. Both names point to the same image.
+
+## Common problems
+
+| Message | Fix |
+|---|---|
+| `Environment variable DB_USER is not set` | Set the variables in this terminal or the Eclipse run configuration |
+| `relation "employees" does not exist` | Run `schema.sql` on `employee_management_db`, not on `postgres` |
+| `failed to connect to the docker API` | Start Docker Desktop |
+| `'mvn' is not recognized` in Jenkins | Add Maven to the `PATH` and restart Jenkins |
+
+More detail on data flow, exceptions and tests: [`docs/LEARNING_GUIDE.md`](docs/LEARNING_GUIDE.md).
