@@ -1,10 +1,10 @@
 // Declarative pipeline: GitHub -> Maven -> unit tests -> JAR -> container image.
-// Needs on the Jenkins agent: Git, JDK 17+, Maven and Podman (or Docker) on the PATH.
-// Plugins used: Git (for "checkout scm") and JUnit (for the test report), both part of
-// Jenkins' suggested plugins.
+// Needs on the Jenkins agent: Git, JDK 17+, Maven and Docker (or Podman) on the PATH.
+// Plugins used: Git (for "checkout scm") and JUnit (for the test report).
 
 // Runs a command with "sh" on Linux/macOS agents and "bat" on Windows agents.
-def run(String command) {
+// In a declarative pipeline it must be called inside a script { } block.
+def runCmd(String command) {
     if (isUnix()) {
         sh command
     } else {
@@ -22,7 +22,7 @@ pipeline {
 
     environment {
         IMAGE_NAME       = 'employee-management-system'
-        // Change to 'docker' if the agent has Docker instead of Podman.
+        // 'docker' or 'podman'
         CONTAINER_ENGINE = 'docker'
     }
 
@@ -36,20 +36,20 @@ pipeline {
 
         stage('Maven Clean') {
             steps {
-                run 'mvn -B clean'
+                script { runCmd('mvn -B clean') }
             }
         }
 
         stage('Compile') {
             steps {
-                run 'mvn -B compile'
+                script { runCmd('mvn -B compile') }
             }
         }
 
         stage('Unit Tests') {
             steps {
                 // A failing test makes this command (and the pipeline) fail.
-                run 'mvn -B test'
+                script { runCmd('mvn -B test') }
             }
             post {
                 always {
@@ -62,7 +62,7 @@ pipeline {
         stage('Package') {
             steps {
                 // Tests already ran in the previous stage.
-                run 'mvn -B package -DskipTests'
+                script { runCmd('mvn -B package -DskipTests') }
             }
             post {
                 success {
@@ -74,7 +74,9 @@ pipeline {
         stage('Build Container Image') {
             steps {
                 // Built locally only. Nothing is pushed to any registry.
-                run "${CONTAINER_ENGINE} build -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest ."
+                script {
+                    runCmd("${CONTAINER_ENGINE} build -t ${IMAGE_NAME}:${BUILD_NUMBER} -t ${IMAGE_NAME}:latest .")
+                }
             }
         }
     }
