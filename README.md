@@ -1,4 +1,4 @@
-# Employee Management
+# Employee Management System
 
 A console application for managing employees, built with **Core Java 17, Maven, JDBC and PostgreSQL** — no Spring Boot, no Hibernate. It is a learning project: small enough to read in an afternoon, but structured like a real backend (layers, DTOs, custom exceptions, unit + integration tests, container image, CI pipeline).
 
