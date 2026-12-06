@@ -18,7 +18,11 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
-        environment {
+        triggers {
+        pollSCM('H/2 * * * *')
+    }
+
+    environment {
         IMAGE_NAME       = 'employee-management-system'
         CONTAINER_ENGINE = 'podman'
         // Our local registry uses plain HTTP. Podman needs this flag; for Docker set it to ''.
@@ -92,7 +96,7 @@ pipeline {
                     runCmd("${CONTAINER_ENGINE} tag ${IMAGE_NAME}:${BUILD_NUMBER} ${REGISTRY_IMAGE}:${BUILD_NUMBER}")
                     runCmd("${CONTAINER_ENGINE} tag ${IMAGE_NAME}:${BUILD_NUMBER} ${REGISTRY_IMAGE}:latest")
                     runCmd("${CONTAINER_ENGINE} push ${TLS_OPTION} ${REGISTRY_IMAGE}:${BUILD_NUMBER}")
-runCmd("${CONTAINER_ENGINE} push ${TLS_OPTION} ${REGISTRY_IMAGE}:latest")
+                    runCmd("${CONTAINER_ENGINE} push ${TLS_OPTION} ${REGISTRY_IMAGE}:latest")
                 }
             }
         }
