@@ -23,7 +23,7 @@ pipeline {
     environment {
         IMAGE_NAME       = 'employee-management-system'
         // Change to 'docker' if the agent has Docker instead of Podman.
-        CONTAINER_ENGINE = 'podman'
+        CONTAINER_ENGINE = 'docker'
     }
 
     stages {
