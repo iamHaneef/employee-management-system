@@ -153,4 +153,3 @@ Wait for "Jenkins is fully up and running", then open `http://localhost:8000`. T
 | `failed to connect to the docker API` | Start Docker Desktop |
 | `'mvn' is not recognized` in Jenkins | Add Maven to the `PATH` and restart Jenkins |
 
-More detail on data flow, exceptions and tests: [`docs/LEARNING_GUIDE.md`](docs/LEARNING_GUIDE.md).
