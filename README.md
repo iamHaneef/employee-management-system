@@ -144,12 +144,4 @@ Wait for "Jenkins is fully up and running", then open `http://localhost:8000`. T
 3. Open a terminal where `mvn -v`, `git --version` and `docker --version` work, and start **Jenkins** from it.
 4. Open Jenkins and click **Build Now**.
 
-## Common problems
-
-| Message | Fix |
-|---|---|
-| `Environment variable DB_USER is not set` | Set the variables in this terminal or the Eclipse run configuration |
-| `relation "employees" does not exist` | Run `schema.sql` on `employee_management_db`, not on `postgres` |
-| `failed to connect to the docker API` | Start Docker Desktop |
-| `'mvn' is not recognized` in Jenkins | Add Maven to the `PATH` and restart Jenkins |
 
