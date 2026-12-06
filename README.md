@@ -101,12 +101,48 @@ docker push localhost:5000/employee-management-system:latest
 
 Setup:
 
-1. Jenkins machine needs Git, JDK 17+, Maven and Docker (running) on its `PATH`.
+1. Jenkins machine needs Git, JDK 17+, Maven and Docker (running) on its `PATH`. See the manual setup checklist below.
 2. Add a credential (*Manage Jenkins → Credentials → Add*): **Username with password**, your PostgreSQL login, ID `ems-db-credentials`. The last stage uses it; it is never stored in the repository.
 3. *New Item → Pipeline → Pipeline script from SCM → Git*, repository `https://github.com/iamHaneef/employee-management-system.git`, your branch (for example `*/Haneef`), script path `Jenkinsfile`.
 4. **Build Now.**
 
 Each build tags the image with the build number and `latest`. Both names point to the same image.
+
+## Manual setup checklist (not stored in the repository)
+
+These were set up by hand on the development PC. If something stops working or you move to a new machine, start here.
+
+| # | What | Where it lives | How it was set up |
+|---|---|---|---|
+| 1 | **PostgreSQL server** + `postgres` password | Windows service, port 5432 | Installed with the EDB installer; password chosen during install |
+| 2 | **Database and table** | PostgreSQL | pgAdmin: `create-database.sql`, then `schema.sql` on `employee_management_db` |
+| 3 | **DB credentials for the app** | Environment variables `DB_USER`, `DB_PASSWORD` | Set per terminal window, and in Eclipse under *Run Configurations → Main → Environment* |
+| 4 | **Java 17+ and Maven** | `PATH` | Installed manually; check with `java -version` and `mvn -v` |
+| 5 | **Docker Desktop** | Windows app | Must show "Engine running" before any Docker or pipeline step |
+| 6 | **Local registry** | Container `ems-registry`, port 5000, volume `ems-registry-data` | Created once with the `docker run -d -p 5000:5000 ...` command in the Docker section. The pipeline also starts it if it is stopped |
+| 7 | **Jenkins** | `C:\jenkins\jenkins.war`, data in `C:\Users\<you>\.jenkins` | Started by hand (see below); suggested plugins installed; admin user created |
+| 8 | **Jenkins credential** | Jenkins credential store | ID `ems-db-credentials` (username `postgres` and its password) |
+| 9 | **Jenkins job** | Jenkins | Pipeline script from SCM, GitHub URL, your branch, script path `Jenkinsfile` |
+| 10 | **Container engine choice** | `Jenkinsfile`, `CONTAINER_ENGINE` | Set to `docker` (Podman is not installed) |
+| 11 | **Git remote and branch** | Local repo | `origin` points to the GitHub repo; work is on branch `Haneef` |
+
+No password is stored in the repository. Items 1, 3 and 8 hold the secrets.
+
+### Start Jenkins (it stops when its terminal closes)
+
+```
+cd C:\jenkins
+java -jar jenkins.war --httpPort=8000
+```
+
+Wait for "Jenkins is fully up and running", then open `http://localhost:8000`. The port in the browser must match `--httpPort`. Press `Ctrl + C` to stop it. Jobs, credentials and build history are kept in `.jenkins`, so they survive restarts.
+
+### Start-up order after a reboot
+
+1. Start **Docker Desktop** and wait for "Engine running".
+2. Check PostgreSQL is running (`services.msc`, service `postgresql-x64-...`).
+3. Open a terminal where `mvn -v`, `git --version` and `docker --version` work, and start **Jenkins** from it.
+4. Open Jenkins and click **Build Now**.
 
 ## Common problems
 
