@@ -20,7 +20,7 @@ pipeline {
 
     environment {
         IMAGE_NAME       = 'employee-management-system'
-        CONTAINER_ENGINE = 'docker'
+        CONTAINER_ENGINE = 'podman'
         REGISTRY_HOST    = 'localhost:5000'
         REGISTRY_IMAGE   = "${REGISTRY_HOST}/${IMAGE_NAME}"
     }
@@ -79,7 +79,7 @@ pipeline {
             steps {
                 // Starts the registry if it exists, otherwise creates it (port 5000 on this PC).
                 script {
-                    runCmd("${CONTAINER_ENGINE} start ems-registry || ${CONTAINER_ENGINE} run -d -p 5000:5000 -v ems-registry-data:/var/lib/registry --restart unless-stopped --name ems-registry registry:2")
+                    runCmd("${CONTAINER_ENGINE} start ems-registry || ${CONTAINER_ENGINE} run -d -p 5000:5000 -v ems-registry-data:/var/lib/registry --restart unless-stopped --name ems-registry docker.io/library/registry:2")
                 }
             }
         }
@@ -111,7 +111,8 @@ pipeline {
         stage('Run Container From Registry') {
             environment {
                 // The container reaches PostgreSQL on this PC through host.docker.internal.
-                DB_URL = 'jdbc:postgresql://host.docker.internal:5432/employee_management_db'
+                // The container reaches PostgreSQL on this PC through host.containers.internal.
+                DB_URL = 'jdbc:postgresql://host.containers.internal:5432/employee_management_db'
             }
             steps {
                 script {
