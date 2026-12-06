@@ -18,9 +18,11 @@ pipeline {
         buildDiscarder(logRotator(numToKeepStr: '10'))
     }
 
-    environment {
+        environment {
         IMAGE_NAME       = 'employee-management-system'
         CONTAINER_ENGINE = 'podman'
+        // Our local registry uses plain HTTP. Podman needs this flag; for Docker set it to ''.
+        TLS_OPTION       = '--tls-verify=false'
         REGISTRY_HOST    = 'localhost:5000'
         REGISTRY_IMAGE   = "${REGISTRY_HOST}/${IMAGE_NAME}"
     }
@@ -89,8 +91,8 @@ pipeline {
                 script {
                     runCmd("${CONTAINER_ENGINE} tag ${IMAGE_NAME}:${BUILD_NUMBER} ${REGISTRY_IMAGE}:${BUILD_NUMBER}")
                     runCmd("${CONTAINER_ENGINE} tag ${IMAGE_NAME}:${BUILD_NUMBER} ${REGISTRY_IMAGE}:latest")
-                    runCmd("${CONTAINER_ENGINE} push ${REGISTRY_IMAGE}:${BUILD_NUMBER}")
-                    runCmd("${CONTAINER_ENGINE} push ${REGISTRY_IMAGE}:latest")
+                    runCmd("${CONTAINER_ENGINE} push ${TLS_OPTION} ${REGISTRY_IMAGE}:${BUILD_NUMBER}")
+runCmd("${CONTAINER_ENGINE} push ${TLS_OPTION} ${REGISTRY_IMAGE}:latest")
                 }
             }
         }
@@ -118,7 +120,7 @@ pipeline {
                 script {
                     // Remove the local registry-named tags so the next command truly pulls from the registry.
                     runCmd("${CONTAINER_ENGINE} rmi ${REGISTRY_IMAGE}:${BUILD_NUMBER} ${REGISTRY_IMAGE}:latest")
-                    runCmd("${CONTAINER_ENGINE} pull ${REGISTRY_IMAGE}:${BUILD_NUMBER}")
+                    runCmd("${CONTAINER_ENGINE} pull ${TLS_OPTION} ${REGISTRY_IMAGE}:${BUILD_NUMBER}")
 
                     withCredentials([usernamePassword(
                             credentialsId: 'ems-db-credentials',
