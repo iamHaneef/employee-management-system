@@ -198,7 +198,7 @@ Start it from a terminal where `podman --version`, `mvn -v` and `git --version` 
 ### Start-up order after a reboot
 
 1. Run `podman machine start` (it says "already running" if it is up). Keep Docker Desktop closed.
-2. Check PostgreSQL is running (`services.msc`, service `postgresql-x64-...`).
+2. Check PostgreSQL is running (`services.msc`, service `postgresql-x64-...`) check the version too.
 3. Open a terminal where `mvn -v`, `git --version` and `podman --version` work, and start **Jenkins** from it.
 4. Push a change (the trigger builds it automatically) or click **Build Now**.
 
