@@ -192,6 +192,13 @@ No password is stored in the repository. Items 1, 3 and 8 hold the secrets.
 cd C:\jenkins
 java -jar jenkins.war --httpPort=8000
 ```
+### Start Podman (it stops when its terminal closes)
+
+```
+podman machine start
+```
+
+
 
 Start it from a terminal where `podman --version`, `mvn -v` and `git --version` work. Wait for "Jenkins is fully up and running", then open `http://localhost:8000`. The port in the browser must match `--httpPort`. Press `Ctrl + C` to stop it. Jobs, credentials and build history are kept in `.jenkins`, so they survive restarts.
 
